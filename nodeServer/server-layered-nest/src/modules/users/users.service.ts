@@ -4,6 +4,7 @@ import { RegisterDto } from './dto/register.dto.js';
 import { LoginDto } from './dto/login.dto.js';
 import db from 'src/db/index.js';
 import bcrypt from 'bcryptjs';
+import { UpdateDto } from './dto/update.dto.js';
 
 @Injectable()
 export class UsersService {
@@ -75,5 +76,35 @@ export class UsersService {
         }
 
         return user;
+    }
+
+    update(userId: number, dto: UpdateDto) {
+        this.getMe(userId);
+
+        const fields: string[] = [];
+        const values: (string | number)[] = [];
+
+        if (dto.nickname !== undefined) {
+            fields.push('nickname = ?');
+            values.push(dto.nickname);
+        }
+        if (dto.age !== undefined) {
+            fields.push('age = ?');
+            values.push(dto.age);
+        }
+        if (dto.gender !== undefined) {
+            fields.push('gender = ?');
+            values.push(dto.gender);
+        }
+
+        if (fields.length > 0) {
+            fields.push("updated_at = datetime('now')");
+            values.push(userId);
+            db
+                .prepare(`UPDATE users SET ${fields.join(', ')} WHERE id = ?`)
+                .run(...values);
+        }
+
+        return this.getMe(userId);
     }
 }
