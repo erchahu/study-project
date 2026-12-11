@@ -1,11 +1,25 @@
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule, ObserveInstrument } from './app.module.js';
+import { BadRequestException, ValidationPipe } from '@nestjs/common';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
     instrument: ObserveInstrument,
   });
+
+  app.useGlobalPipes(new ValidationPipe({
+    stopAtFirstError: true,
+    exceptionFactory: errors => {
+      const firstError = errors[0];
+      const firstMessage = Object.values(firstError.constraints ?? {})[0];
+
+      return new BadRequestException({
+        code: 401,
+        error: firstMessage ?? '参数校验失败',
+      });
+    }
+  }));
 
   const config = new DocumentBuilder()
     .setTitle('练手后端接口')
